@@ -1,0 +1,5 @@
+.vscode/**
+jsconfig.json
+.gitignore
+node_modules/**
+.env

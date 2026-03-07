@@ -1,0 +1,18 @@
+# Environment variables (may contain secrets)
+.env
+
+# VS Code extension build artifacts
+*.vsix
+
+# Node modules
+node_modules/
+
+# VS Code settings
+.vscode/
+
+# Build output
+out/
+dist/
+
+# Misc
+.DS_Store

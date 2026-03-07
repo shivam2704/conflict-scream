@@ -1,0 +1,220 @@
+const vscode = require('vscode');
+const { exec } = require('child_process');
+const path = require('path');
+const fs = require('fs');
+
+const CONFLICT_SOUND = path.join(__dirname, 'fahhhhh.mp3');
+const SUCCESS_SOUND = path.join(__dirname, 'victoryff.swf.mp3');
+const FETCH_SOUND = path.join(__dirname, 'the-censor-beep-duck-bird.mp3');
+const CHECKOUT_SOUND = path.join(__dirname, 'whoosh-6.mp3');
+const PUSH_SOUND = path.join(__dirname, 'kids-saying-yay-sound-effect_3.mp3');
+const COMMIT_SOUND = path.join(__dirname, '-click-nice_1.mp3');
+
+function getCurrentCommit(repoPath) {
+    return new Promise((resolve) => {
+        exec('git rev-parse HEAD', { cwd: repoPath }, (err, stdout) => {
+            resolve(err ? null : stdout.trim());
+        });
+    });
+}
+
+function getCurrentBranch(repoPath) {
+    return new Promise((resolve) => {
+        exec('git rev-parse --abbrev-ref HEAD', { cwd: repoPath }, (err, stdout) => {
+            resolve(err ? null : stdout.trim());
+        });
+    });
+}
+
+/**
+ * @param {vscode.ExtensionContext} context
+ */
+function activate(context) {
+    const log = (msg) => console.log(`[ConflictScream] ${msg}`);
+    log('Activating...');
+
+    const gitExtension = vscode.extensions.getExtension('vscode.git');
+    if (!gitExtension) {
+        log('vscode.git extension not found!');
+        return;
+    }
+
+    gitExtension.activate().then(gitApi => {
+        const api = gitApi.getAPI(1);
+        log(`Git API ready. Repos found: ${api.repositories.length}`);
+
+        const watchedPaths = new Set();
+
+        const watchRepo = async (repo) => {
+            const repoPath = repo.rootUri.fsPath;
+            const gitDir = path.join(repoPath, '.git');
+
+            if (watchedPaths.has(repoPath)) return;
+            watchedPaths.add(repoPath);
+
+            log(`Setting up watcher for: ${repoPath}`);
+
+            let lastBranch = await getCurrentBranch(repoPath);
+            let lastCommit = await getCurrentCommit(repoPath);
+            let wasInConflict = fs.existsSync(path.join(gitDir, 'MERGE_HEAD'));
+
+            log(`Initial state — branch: ${lastBranch}, commit: ${lastCommit}, conflict: ${wasInConflict}`);
+
+            let ready = false;
+            setTimeout(() => {
+                ready = true;
+                log('Ready!');
+            }, 2000);
+
+            const watchers = [];
+            const WATCHED_FILES = new Set(['MERGE_HEAD', 'FETCH_HEAD', 'HEAD', 'COMMIT_EDITMSG']);
+            const isExactMatch = (f) => WATCHED_FILES.has(f) && !f.endsWith('.lock');
+
+            let headDebounce = null;
+            let fetchDebounce = null;
+
+            try {
+                const gitDirWatcher = fs.watch(gitDir, { recursive: false }, async (event, filename) => {
+                    log(`fs.watch fired: event=${event} filename=${filename} ready=${ready}`);
+                    if (!ready || !filename) return;
+                    if (!isExactMatch(filename)) return;
+
+                    // MERGE_HEAD: conflict start / merge complete
+                    if (filename === 'MERGE_HEAD') {
+                        const conflictActive = fs.existsSync(path.join(gitDir, 'MERGE_HEAD'));
+                        log(`MERGE_HEAD: conflictActive=${conflictActive} wasInConflict=${wasInConflict}`);
+                        if (conflictActive && !wasInConflict) {
+                            wasInConflict = true;
+                            playSound(CONFLICT_SOUND);
+                            vscode.window.showErrorMessage('💀 MERGE CONFLICT! FAAAAAAAA!');
+                        } else if (!conflictActive && wasInConflict) {
+                            wasInConflict = false;
+                            lastCommit = await getCurrentCommit(repoPath);
+                            playSound(SUCCESS_SOUND);
+                            vscode.window.showInformationMessage("✅ Merge complete! LET'S GOOO!");
+                        }
+                        return;
+                    }
+
+                    // FETCH_HEAD: written by fetch and pull — distinguish by checking if commit moved
+                    if (filename === 'FETCH_HEAD') {
+                        clearTimeout(fetchDebounce);
+                        fetchDebounce = setTimeout(async () => {
+                            const currentCommit = await getCurrentCommit(repoPath);
+                            log(`FETCH_HEAD check: currentCommit=${currentCommit} lastCommit=${lastCommit}`);
+                            if (currentCommit === lastCommit) {
+                                playSound(FETCH_SOUND);
+                                vscode.window.showInformationMessage('📡 Fetch complete!');
+                            }
+                        }, 800);
+                        return;
+                    }
+
+                    // COMMIT_EDITMSG: written on every commit
+                    if (filename === 'COMMIT_EDITMSG') {
+                        setTimeout(async () => {
+                            const currentCommit = await getCurrentCommit(repoPath);
+                            if (currentCommit !== lastCommit) {
+                                lastCommit = currentCommit;
+                                playSound(COMMIT_SOUND);
+                                vscode.window.showInformationMessage('📝 Committed!');
+                            }
+                        }, 300);
+                        return;
+                    }
+
+                    // HEAD: checkout or pull
+                    if (filename === 'HEAD') {
+                        clearTimeout(headDebounce);
+                        headDebounce = setTimeout(async () => {
+                            const currentBranch = await getCurrentBranch(repoPath);
+                            const currentCommit = await getCurrentCommit(repoPath);
+                            log(`HEAD check: branch=${currentBranch}(was ${lastBranch}) commit=${currentCommit}(was ${lastCommit})`);
+
+                            if (currentBranch !== lastBranch) {
+                                playSound(CHECKOUT_SOUND);
+                                vscode.window.showInformationMessage(`🌀 Switched to: ${currentBranch}`);
+                            } else if (currentCommit !== lastCommit) {
+                                playSound(SUCCESS_SOUND);
+                                vscode.window.showInformationMessage("✅ Pull successful! LET'S GOOO!");
+                            }
+
+                            lastBranch = currentBranch;
+                            lastCommit = currentCommit;
+                        }, 500);
+                    }
+                });
+
+                gitDirWatcher.on('error', (err) => log(`fs.watch error: ${err.message}`));
+                watchers.push(gitDirWatcher);
+            } catch (err) {
+                log(`Failed to watch .git dir: ${err.message}`);
+            }
+
+            context.subscriptions.push({
+                dispose: () => watchers.forEach(w => { try { w.close(); } catch {} })
+            });
+        };
+
+        api.repositories.forEach(watchRepo);
+        api.onDidOpenRepository(watchRepo);
+
+        setTimeout(() => {
+            log(`Retry check — repos: ${api.repositories.length}`);
+            api.repositories.forEach(watchRepo);
+        }, 3000);
+    });
+
+    const testConflict = vscode.commands.registerCommand('conflict-scream.testScream', () => {
+        playSound(CONFLICT_SOUND);
+        vscode.window.showErrorMessage('💀 Testing conflict sound... FAAAAAAAA!');
+    });
+
+    const testSuccess = vscode.commands.registerCommand('conflict-scream.testSuccess', () => {
+        playSound(SUCCESS_SOUND);
+        vscode.window.showInformationMessage("✅ Testing success sound... LET'S GOOO!");
+    });
+
+    const testFetch = vscode.commands.registerCommand('conflict-scream.testFetch', () => {
+        playSound(FETCH_SOUND);
+        vscode.window.showInformationMessage('📡 Testing fetch sound...');
+    });
+
+    const testCheckout = vscode.commands.registerCommand('conflict-scream.testCheckout', () => {
+        playSound(CHECKOUT_SOUND);
+        vscode.window.showInformationMessage('🌀 Testing checkout sound...');
+    });
+
+    const testPush = vscode.commands.registerCommand('conflict-scream.testPush', () => {
+        playSound(PUSH_SOUND);
+        vscode.window.showInformationMessage('🚀 Testing push sound...');
+    });
+
+    const testCommit = vscode.commands.registerCommand('conflict-scream.testCommit', () => {
+        playSound(COMMIT_SOUND);
+        vscode.window.showInformationMessage('📝 Testing commit sound...');
+    });
+
+    context.subscriptions.push(testConflict, testSuccess, testFetch, testCheckout, testPush, testCommit);
+}
+
+function playSound(soundPath) {
+    let command;
+    switch (process.platform) {
+        case 'darwin':
+            command = `afplay "${soundPath}"`;
+            break;
+        case 'win32':
+            command = `powershell -c (New-Object Media.SoundPlayer "${soundPath}").PlaySync()`;
+            break;
+        default:
+            command = `paplay "${soundPath}" 2>/dev/null || aplay "${soundPath}"`;
+    }
+    exec(command, (error) => {
+        if (error) console.error('[ConflictScream] Error playing sound:', error);
+    });
+}
+
+function deactivate() {}
+
+module.exports = { activate, deactivate };

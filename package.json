@@ -1,0 +1,75 @@
+{
+    "name": "conflict-scream",
+    "displayName": "Conflict Scream",
+    "description": "Plays sounds for git operations — conflicts, merges, pulls, checkouts, fetches and commits.",
+    "version": "0.1.1",
+    "publisher": "Shivam2704",
+    "icon": "icon.png",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/Shivam2704/conflict-scream"
+    },
+    "keywords": [
+        "git",
+        "merge",
+        "conflict",
+        "sound",
+        "audio",
+        "fun"
+    ],
+    "engines": {
+        "vscode": "^1.75.0"
+    },
+    "categories": [
+        "Other"
+    ],
+    "activationEvents": [
+        "workspaceContains:.git"
+    ],
+    "main": "./extension.js",
+    "contributes": {
+        "commands": [
+            {
+                "command": "conflict-scream.testScream",
+                "title": "Conflict Scream: Test Conflict Sound"
+            },
+            {
+                "command": "conflict-scream.testSuccess",
+                "title": "Conflict Scream: Test Success Sound"
+            },
+            {
+                "command": "conflict-scream.testFetch",
+                "title": "Conflict Scream: Test Fetch Sound"
+            },
+            {
+                "command": "conflict-scream.testCheckout",
+                "title": "Conflict Scream: Test Checkout Sound"
+            },
+            {
+                "command": "conflict-scream.testPush",
+                "title": "Conflict Scream: Test Push Sound"
+            },
+            {
+                "command": "conflict-scream.testCommit",
+                "title": "Conflict Scream: Test Commit Sound"
+            }
+        ]
+    },
+    "scripts": {
+        "lint": "eslint .",
+        "pretest": "npm run lint",
+        "test": "node ./test/runTest.js"
+    },
+    "devDependencies": {
+        "@types/vscode": "^1.75.0",
+        "@types/glob": "^8.0.0",
+        "@types/mocha": "^10.0.1",
+        "@types/node": "16.x",
+        "eslint": "^8.33.0",
+        "glob": "^8.1.0",
+        "mocha": "^10.2.0",
+        "typescript": "^4.9.5",
+        "@vscode/test-electron": "^2.2.3"
+    }
+}
