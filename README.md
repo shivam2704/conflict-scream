@@ -41,6 +41,7 @@ Plays sounds for git operations — conflicts, merges, pulls, checkouts, fetches
 ## Test Sounds
 
 Open Command Palette (`Cmd+Shift+P`) and run:
+- `Conflict Scream: Toggle Mute` — mute/unmute all sounds
 - `Conflict Scream: Test Conflict Sound`
 - `Conflict Scream: Test Success Sound`
 - `Conflict Scream: Test Fetch Sound`
@@ -57,4 +58,8 @@ Open Command Palette (`Cmd+Shift+P`) and run:
 | `git checkout <branch>` | ✅ |
 | `git fetch` | ✅ |
 | `git commit` | ✅ |
-| `git push` | ❌ (use test command) |
+| `git push` | ✅ |
+
+## Mute Toggle
+
+Open Command Palette (`Cmd+Shift+P`) and run `Conflict Scream: Toggle Mute` to silence all sounds without uninstalling the extension. Run it again to unmute.

@@ -2,7 +2,7 @@
     "name": "conflict-scream",
     "displayName": "Conflict Scream",
     "description": "Plays sounds for git operations — conflicts, merges, pulls, checkouts, fetches and commits.",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "publisher": "Shivam2704",
     "icon": "icon.png",
     "license": "MIT",
@@ -30,6 +30,10 @@
     "main": "./extension.js",
     "contributes": {
         "commands": [
+            {
+                "command": "conflict-scream.toggleMute",
+                "title": "Conflict Scream: Toggle Mute"
+            },
             {
                 "command": "conflict-scream.testScream",
                 "title": "Conflict Scream: Test Conflict Sound"
@@ -59,7 +63,11 @@
     "scripts": {
         "lint": "eslint .",
         "pretest": "npm run lint",
-        "test": "node ./test/runTest.js"
+        "test": "node ./test/runTest.js",
+        "package": "rm -f *.vsix && vsce package",
+        "publish:vscode": "npm run package && vsce publish --pat $VS_CODE",
+        "publish:ovsx": "ovsx publish \"conflict-scream-$(node -p \"require('./package.json').version\").vsix\" --pat $OPEN_VCX",
+        "publish:all": "npm run publish:vscode && npm run publish:ovsx"
     },
     "devDependencies": {
         "@types/vscode": "^1.75.0",
