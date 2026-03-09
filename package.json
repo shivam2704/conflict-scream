@@ -2,7 +2,7 @@
     "name": "conflict-scream",
     "displayName": "Conflict Scream",
     "description": "Plays sounds for git operations — conflicts, merges, pulls, checkouts, fetches and commits.",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "publisher": "Shivam2704",
     "icon": "icon.png",
     "license": "MIT",
