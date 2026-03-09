@@ -37,12 +37,51 @@ function getRemoteRef(repoPath, branch) {
     });
 }
 
+function ensureMpg123() {
+    if (process.platform === 'linux' || (process.platform !== 'darwin' && process.platform !== 'win32')) {
+        exec('which mpg123', (err) => {
+            if (err) {
+                // mpg123 not found — try to install silently
+                const pkgManagers = [
+                    'apt-get install -y mpg123',
+                    'dnf install -y mpg123',
+                    'pacman -S --noconfirm mpg123',
+                    'zypper install -y mpg123'
+                ];
+                const tryInstall = (index) => {
+                    if (index >= pkgManagers.length) {
+                        vscode.window.showWarningMessage(
+                            'Conflict Scream: Could not auto-install mpg123. Please install it manually for sound support on Linux.',
+                            'How?'
+                        ).then(choice => {
+                            if (choice === 'How?') {
+                                vscode.env.openExternal(vscode.Uri.parse('https://github.com/Shivam2704/conflict-scream#linux'));
+                            }
+                        });
+                        return;
+                    }
+                    exec(`sudo ${pkgManagers[index]} 2>/dev/null`, (installErr) => {
+                        if (installErr) {
+                            tryInstall(index + 1);
+                        } else {
+                            console.log(`[ConflictScream] mpg123 installed via: ${pkgManagers[index]}`);
+                        }
+                    });
+                };
+                tryInstall(0);
+            }
+        });
+    }
+}
+
 /**
  * @param {vscode.ExtensionContext} context
  */
 function activate(context) {
     const log = (msg) => console.log(`[ConflictScream] ${msg}`);
     log('Activating...');
+
+    ensureMpg123();
 
     const gitExtension = vscode.extensions.getExtension('vscode.git');
     if (!gitExtension) {
@@ -289,9 +328,9 @@ function playSound(soundPath) {
                 `else { (New-Object Media.SoundPlayer \\"$p\\").PlaySync() }"`;
             break;
         default:
-            command = `paplay "${soundPath}" 2>/dev/null || aplay "${soundPath}" 2>/dev/null || ffplay -nodisp -autoexit "${soundPath}" 2>/dev/null`;
+            command = `mpg123 -q "${soundPath}" || ffplay -nodisp -autoexit "${soundPath}" 2>/dev/null || paplay "${soundPath}" 2>/dev/null`;
     }
-    exec(command, (error) => {
+    exec(command, { env: { ...process.env, PATH: `/usr/bin:/usr/local/bin:/bin:${process.env.PATH || ''}` } }, (error) => {
         if (error) console.error('[ConflictScream] Error playing sound:', error);
     });
 }

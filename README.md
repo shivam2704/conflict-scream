@@ -20,11 +20,11 @@ Plays sounds for git operations — conflicts, merges, pulls, checkouts, fetches
 
 ### Linux
 - VS Code / Cursor with the built-in Git extension enabled
-- Audio player — install one of the following:
+- Install `mpg123` for MP3 playback:
   ```bash
-  sudo apt install pulseaudio-utils   # for paplay (recommended)
-  # or
-  sudo apt install alsa-utils         # for aplay (fallback)
+  sudo apt install mpg123       # Debian/Ubuntu
+  sudo dnf install mpg123       # Fedora
+  sudo pacman -S mpg123         # Arch
   ```
 
 ### Windows
