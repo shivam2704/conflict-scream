@@ -14,32 +14,29 @@ npm install -g @vscode/vsce ovsx
 
 ## Steps
 
-### Option A — Publish to both in one command
-
-```bash
-source .env
-npm run publish:all
-```
-
-This cleans old `.vsix` files, builds a fresh package, publishes to VS Code Marketplace, then publishes to Open VSX.
-
-### Option B — Publish individually
-
-```bash
-source .env
-
-# VS Code Marketplace only (also rebuilds the .vsix)
-npm run publish:vscode
-
-# Open VSX only (uses the .vsix already on disk)
-npm run publish:ovsx
-```
-
-### Option C — Build package only (no publish)
+### 1. Build the package
 
 ```bash
 npm run package
 ```
+
+### 2. Publish to VS Code Marketplace
+
+```bash
+vsce publish --pat $(grep VS_CODE .env | cut -d= -f2)
+```
+
+### 3. Publish to Open VSX
+
+```bash
+ovsx publish conflict-scream-$(node -p "require('./package.json').version").vsix --pat $(grep OPEN_VCX .env | cut -d= -f2)
+```
+
+---
+
+### Troubleshooting: `source .env` not working?
+
+If `$VS_CODE` is empty after `source .env`, use the `grep` approach above — it reads the token directly from the file without relying on shell env vars.
 
 ## Notes
 

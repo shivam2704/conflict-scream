@@ -6,10 +6,11 @@ Plays sounds for git operations — conflicts, merges, pulls, checkouts, fetches
 
 | Git Operation | Sound |
 |---|---|
-| Merge conflict | `fahhhhh.mp3` 💀 |
+| Merge / rebase / cherry-pick conflict | `fahhhhh.mp3` 💀 |
 | Merge / pull success | `victoryff.swf.mp3` ✅ |
 | Checkout branch | `whoosh-6.mp3` 🌀 |
 | Fetch | `the-censor-beep-duck-bird.mp3` 📡 |
+| Push | `kids-saying-yay-sound-effect_3.mp3` 🚀 |
 | Commit | `-click-nice_1.mp3` 📝 |
 
 ## Requirements
@@ -29,7 +30,7 @@ Plays sounds for git operations — conflicts, merges, pulls, checkouts, fetches
 
 ### Windows
 - VS Code / Cursor with the built-in Git extension enabled
-- No extra dependencies — uses built-in PowerShell `SoundPlayer`
+- No extra dependencies — plays MP3s natively via PowerShell `PresentationCore` (or `ffplay` / `vlc` if installed)
 
 ## How to Run
 
@@ -53,7 +54,7 @@ Open Command Palette (`Cmd+Shift+P`) and run:
 
 | Operation | Auto-detected? |
 |---|---|
-| `git merge` / `git pull` → conflict | ✅ |
+| `git merge` / `git pull` / `git rebase` / `git cherry-pick` → conflict | ✅ |
 | `git merge` / `git pull` → success | ✅ |
 | `git checkout <branch>` | ✅ |
 | `git fetch` | ✅ |
@@ -62,4 +63,11 @@ Open Command Palette (`Cmd+Shift+P`) and run:
 
 ## Mute Toggle
 
-Open Command Palette (`Cmd+Shift+P`) and run `Conflict Scream: Toggle Mute` to silence all sounds without uninstalling the extension. Run it again to unmute.
+Click the **Scream On / Scream Off** button in the bottom-right status bar, or open the Command Palette (`Cmd+Shift+P`) and run `Conflict Scream: Toggle Mute`. Your mute state persists across VS Code reloads.
+
+## Settings
+
+Configure Conflict Scream in VS Code Settings (`conflict-scream.*`):
+- `conflict-scream.showNotifications` — toggle popup notifications alongside sounds
+- `conflict-scream.enableConflict` / `enableSuccess` / `enableFetch` / `enableCheckout` / `enablePush` / `enableCommit` — enable or disable individual sounds
+- `conflict-scream.customSounds` — map any event (`conflict`, `success`, `fetch`, `checkout`, `push`, `commit`) to a custom audio file path
