@@ -196,8 +196,12 @@ describe('Conflict Scream extension', () => {
     it('persists mute state in globalState, updates status bar, and gates sound playback', async () => {
         const executedCommands = [];
         const { mockVscode, registeredCommands, infoMessages, errorMessages, statusBarItems } = createVscodeMock();
-        const { ext, restore } = loadExtensionWithMocks(mockVscode, (cmd) => {
-            executedCommands.push(cmd);
+        const { ext, restore } = loadExtensionWithMocks(mockVscode, (cmd, opts, cb) => {
+            if (/^(afplay|powershell|mpg123)/.test(cmd)) {
+                executedCommands.push(cmd);
+            }
+            if (typeof opts === 'function') opts(null, '', '');
+            else if (typeof cb === 'function') cb(null, '', '');
         });
 
         try {
@@ -239,7 +243,7 @@ describe('Conflict Scream extension', () => {
         }
     });
 
-    it('detects real git commit, push, checkout, merge conflict, and conflict resolution', { skip: process.platform === 'linux' && process.env.RUN_GIT_E2E !== '1' ? 'fs.watch inotify timing varies on headless Linux CI' : false }, async () => {
+    it('detects real git commit, push, checkout, merge conflict, and conflict resolution', async () => {
         const remoteDir = path.join(tempDir, 'remote.git');
         const repoDir = path.join(tempDir, 'repo');
         const git = (args, cwd = repoDir) => childProcess.execFileSync('git', args, { cwd, stdio: 'pipe' }).toString().trim();
