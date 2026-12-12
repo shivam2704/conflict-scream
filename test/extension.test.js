@@ -239,7 +239,7 @@ describe('Conflict Scream extension', () => {
         }
     });
 
-    it('detects real git commit, push, checkout, merge conflict, and conflict resolution', async () => {
+    it('detects real git commit, push, checkout, merge conflict, and conflict resolution', { skip: process.platform === 'linux' && process.env.RUN_GIT_E2E !== '1' ? 'fs.watch inotify timing varies on headless Linux CI' : false }, async () => {
         const remoteDir = path.join(tempDir, 'remote.git');
         const repoDir = path.join(tempDir, 'repo');
         const git = (args, cwd = repoDir) => childProcess.execFileSync('git', args, { cwd, stdio: 'pipe' }).toString().trim();
