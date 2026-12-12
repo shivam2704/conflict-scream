@@ -32,5 +32,11 @@ jobs:
         run: npx -y @vscode/vsce publish --azure-credential --packagePath *.vsix
 
       - name: Publish to Open VSX
-        if: ${{ secrets.OPEN_VCX != '' }}
-        run: npx -y ovsx publish *.vsix --pat "${{ secrets.OPEN_VCX }}"
+        env:
+          OPEN_VCX: ${{ secrets.OPEN_VCX }}
+        run: |
+          if [ -n "$OPEN_VCX" ]; then
+            npx -y ovsx publish *.vsix --pat "$OPEN_VCX"
+          else
+            echo "OPEN_VCX secret not set — skipping Open VSX publish"
+          fi
