@@ -248,7 +248,8 @@ describe('Conflict Scream extension', () => {
         childProcess.execFileSync('git', ['clone', remoteDir, repoDir], { stdio: 'pipe' });
         git(['config', 'user.name', 'Test User']);
         git(['config', 'user.email', 'test@example.com']);
-        git(['checkout', '-b', 'main']);
+        git(['config', 'advice.detachedHead', 'false']);
+        git(['checkout', '-B', 'main']);
 
         fs.writeFileSync(path.join(repoDir, 'file.txt'), 'line 1\n');
         git(['add', 'file.txt']);
